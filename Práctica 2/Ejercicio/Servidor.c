@@ -9,6 +9,7 @@
 #include <arpa/inet.h>
 #include <sys/wait.h>
 #include <signal.h>
+#include <netdb.h> //Esto es para la parte opcional del ejercicio
 
 #define PUERTO 9999
 #define TAM_BUFFER 1024
@@ -18,6 +19,9 @@
 int inicializar_servidor(int puerto);
 void manejar_conexiones(int socket_servidor);
 void transferir_archivo(int socket_cliente);
+// Declarar la parte opcional
+int descargar_html(const char *host, const char *archivo);
+
 
 /**
  * =========================================================
@@ -26,7 +30,10 @@ void transferir_archivo(int socket_cliente);
  */
 int main() {
     int socket_servidor;
-
+    //Esto es de la parte opcional
+    if (descargar_html("www.google.com", ARCHIVO) < 0){
+        printf("No se pudo descargar, se usara el Google.html existente\n");
+    }   
     // 1. Inicializar la infraestructura de red
     socket_servidor = inicializar_servidor(PUERTO);
 
@@ -144,4 +151,60 @@ void transferir_archivo(int socket_cliente) {
     close(fd_archivo);
     close(socket_cliente);
     exit(EXIT_SUCCESS);
+}
+
+// =============================================================
+// MODULO 4: Ejercicio opcional 
+// =============================================================
+
+int descargar_html(const char *host, const char *archivo) {
+    struct addrinfo pistas, *res;
+    memset(&pistas, 0, sizeof(pistas));
+    pistas.ai_family = AF_INET;
+    pistas.ai_socktype = SOCK_STREAM;
+
+    if (getaddrinfo(host, "80", &pistas, &res) != 0) {
+        fprintf(stderr, "No se pudo resolver %s\n", host);
+        return -1;
+    }
+
+    int sock = socket(res->ai_family, res->ai_socktype, res->ai_protocol);
+    if (sock < 0 || connect(sock, res->ai_addr, res->ai_addrlen) < 0) {
+        perror("Error al conectar con el servidor web");
+        if (sock >= 0)
+            close(sock);
+        freeaddrinfo(res);
+        return -1;
+    }
+    freeaddrinfo(res);
+
+    char peticion[256];
+    snprintf(peticion, sizeof(peticion),
+             "GET / HTTP/1.1\r\nHost: %s\r\nConnection: close\r\n\r\n", host);
+    write(sock, peticion, strlen(peticion));
+
+    char temporal[64];
+    snprintf(temporal, sizeof(temporal), "%s.tmp", archivo);
+    int fd = open(temporal, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+    if (fd < 0) {
+        perror("Error al crear el archivo");
+        close(sock);
+        return -1;
+    }
+
+    char buffer[TAM_BUFFER];
+    ssize_t n, total = 0;
+    while ((n = read(sock, buffer, sizeof(buffer))) > 0) {
+        write(fd, buffer, n);
+        total += n;
+    }
+    close(fd);
+    close(sock);
+
+    if (total <= 0) {
+        unlink(temporal);
+        return -1;
+    }
+    rename(temporal, archivo);
+    return 0;
 }
