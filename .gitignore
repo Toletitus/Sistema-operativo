@@ -1,0 +1,14 @@
+# Ejecutables y objetos de compilación
+bin/
+*.o
+*.out
+*.class
+
+# Salidas generadas al ejecutar las prácticas
+practica1/**/*.h[0-9][0-9]*
+recibido.html
+particiones.txt
+*.tmp
+
+# Configuración local del editor
+.vscode/
