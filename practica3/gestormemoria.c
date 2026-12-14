@@ -12,7 +12,7 @@
 #define MEMORIA_TOTAL    2000        /* memoria total del sistema        */
 #define UNIDAD           100         /* unidad mínima de asignación      */
 #define MAX_PROCESOS     100
-#define MAX_PARTICIONES  (2 * MAX_PROCESOS + 2)
+#define MAX_PARTICIONES  200
 #define MAX_NOMBRE       16
 #define FICHERO_SALIDA   "particiones.txt"
 #define HUECO            "hueco"
@@ -133,8 +133,6 @@ void insertar_particion(Memoria *mem, int pos, Particion p)
 {
     int i;
 
-    if (mem->n >= MAX_PARTICIONES)
-        return;
     for (i = mem->n; i > pos; i--)
         mem->lista[i] = mem->lista[i - 1];
     mem->lista[pos] = p;
@@ -213,23 +211,13 @@ void escribir_estado(FILE *f, int instante, const Memoria *mem)
 void dibujar(int instante, const Memoria *mem)
 {
     int i, ancho, largo, desde, j;
-    char celda[512];
+    char celda[256];
     int es_hueco;
 
     printf("t=%-3d |", instante);
     for (i = 0; i < mem->n; i++) {
         es_hueco = (strcmp(mem->lista[i].estado, HUECO) == 0);
         ancho = mem->lista[i].tamano / UNIDAD * 4 - 1;
-        if (ancho < 3)
-            ancho = 3;
-        if (!es_hueco) {
-            largo = (int)strlen(mem->lista[i].estado);
-            /* La partición debe ser lo bastante ancha para su nombre. */
-            if (ancho < largo + 2)
-                ancho = largo + 2;
-        }
-        if (ancho >= (int)sizeof(celda))
-            ancho = (int)sizeof(celda) - 1;
         for (j = 0; j < ancho; j++)
             celda[j] = es_hueco ? '.' : ' ';
         celda[ancho] = '\0';
@@ -322,8 +310,6 @@ void simular(Proceso procesos[], int n, int algoritmo, FILE *salida)
 int mostrar_menu(void)
 {
     char linea[64];
-    char *fin;
-    long opcion;
 
     printf("\n=== GESTOR DE MEMORIA (particiones dinamicas) ===\n");
     printf("1. Peor hueco\n");
@@ -332,11 +318,7 @@ int mostrar_menu(void)
     printf("Elige una opcion: ");
     if (fgets(linea, sizeof(linea), stdin) == NULL)
         return 0;
-
-    opcion = strtol(linea, &fin, 10);
-    if (fin == linea || (*fin != '\n' && *fin != '\0'))
-        return -1;
-    return (int)opcion;
+    return atoi(linea);
 }
 
 int main(void)
@@ -346,10 +328,7 @@ int main(void)
     FILE *salida;
     int opcion, n;
 
-    for (;;) {
-        opcion = mostrar_menu();
-        if (opcion == 0)
-            break;
+    while ((opcion = mostrar_menu()) != 0) {
         if (opcion != PEOR_HUECO && opcion != MEJOR_HUECO) {
             printf("Opcion no valida.\n");
             continue;
@@ -364,10 +343,6 @@ int main(void)
         n = leer_procesos(ruta, procesos);
         if (n < 0) {
             printf("No se encuentra el fichero %s\n", ruta);
-            continue;
-        }
-        if (n == 0) {
-            printf("El fichero %s no contiene procesos validos\n", ruta);
             continue;
         }
         ordenar_procesos(procesos, n);
