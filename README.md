@@ -101,7 +101,7 @@ Ejemplo:
 ./practica1/bin/malla 3 2
 ```
 
-El proceso raíz crea una columna por cada proceso de la primera fila. Cada
+El proceso raíz crea los procesos de la primera fila (uno por columna). Cada
 proceso de una columna crea el de la fila siguiente hasta completar las filas
 indicadas. Cuando el árbol está construido, la raíz ejecuta `pstree -c` y
 después lo destruye de abajo hacia arriba con `SIGUSR1`. Los procesos de la
